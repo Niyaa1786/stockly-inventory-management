@@ -9,6 +9,8 @@ public interface IUnitOfWork
     IProductRepository Products { get; }
     IWarehouseRepository Warehouses { get; }
     ISupplierRepository Suppliers { get; }
+    IStockRepository Stocks { get; }
+    IStockMovementRepository StockMovements { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -16,6 +16,9 @@ public class ProductRepository(AppDbContext context) : IProductRepository
             .Include(p => p.Category)
             .FirstOrDefaultAsync(p => p.Id == id, ct);
 
+    public async Task<IEnumerable<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+        => await context.Products.Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+
     public async Task<bool> IsSkuTakenAsync(string sku, Guid? excludeId = null, CancellationToken ct = default)
         => await context.Products.AnyAsync(p => p.Sku == sku && (excludeId == null || p.Id != excludeId), ct);
 
