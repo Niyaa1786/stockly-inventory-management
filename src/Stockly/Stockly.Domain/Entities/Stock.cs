@@ -33,6 +33,8 @@ public class Stock
 
     // Checks
     public bool CanApply(decimal change) => Quantity + change >= 0;
+    public bool IsLowStock => Product != null && Product.IsLowStock(Quantity);
+    public decimal Shortage => Product?.GetShortage(Quantity) ?? 0;
 
     // Behaviours
     public void Apply(decimal change)

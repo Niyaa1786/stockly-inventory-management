@@ -102,6 +102,97 @@ public class StockMovementRepository(AppDbContext context) : IStockMovementRepos
             .ToListAsync(ct);
     }
 
+    // ----- Product history -----
+
+    public async Task<int> CountByProductAsync(Guid productId, Guid? warehouseId, StockMovementType? type, StockMovementStatus? status, DateTime? fromDate, DateTime? toDate, CancellationToken ct = default)
+    {
+        var query = context.StockMovements
+            .Where(m => m.Details.Any(d => d.ProductId == productId));
+
+        if (warehouseId.HasValue)
+            query = query.Where(m => m.WarehouseId == warehouseId.Value);
+
+        if (type.HasValue)
+            query = query.Where(m => m.Type == type.Value);
+
+        if (status.HasValue)
+            query = query.Where(m => m.Status == status.Value);
+
+        if (fromDate.HasValue)
+        {
+            var from = fromDate.Value.Date;
+            query = query.Where(m => m.CreatedAt >= from);
+        }
+
+        if (toDate.HasValue)
+        {
+            var toExclusive = toDate.Value.Date.AddDays(1);
+            query = query.Where(m => m.CreatedAt < toExclusive);
+        }
+
+        return await query.CountAsync(ct);
+    }
+
+    public async Task<IEnumerable<StockMovement>> GetPagedByProductWithDetailsAsync(Guid productId, Guid? warehouseId, StockMovementType? type, StockMovementStatus? status, DateTime? fromDate, DateTime? toDate, int page, int pageSize, CancellationToken ct = default)
+    {
+        var query = context.StockMovements
+            .AsNoTracking()
+            .Include(m => m.Warehouse)
+            .Include(m => m.CreatedByUser)
+            .Include(m => m.Details.Where(d => d.ProductId == productId))
+            .Where(m => m.Details.Any(d => d.ProductId == productId));
+
+        if (warehouseId.HasValue)
+            query = query.Where(m => m.WarehouseId == warehouseId.Value);
+
+        if (type.HasValue)
+            query = query.Where(m => m.Type == type.Value);
+
+        if (status.HasValue)
+            query = query.Where(m => m.Status == status.Value);
+
+        if (fromDate.HasValue)
+        {
+            var from = fromDate.Value.Date;
+            query = query.Where(m => m.CreatedAt >= from);
+        }
+
+        if (toDate.HasValue)
+        {
+            var toExclusive = toDate.Value.Date.AddDays(1);
+            query = query.Where(m => m.CreatedAt < toExclusive);
+        }
+
+        return await query
+            .OrderByDescending(m => m.CreatedAt)
+            .ThenByDescending(m => m.Code)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+    }
+
+    public async Task<IEnumerable<StockMovement>> GetCompletedWithDetailsAsync(Guid? warehouseId, Guid? categoryId, DateTime fromDate, DateTime toDate, CancellationToken ct = default)
+    {
+        var from = fromDate.Date;
+        var toExclusive = toDate.Date.AddDays(1);
+
+        var query = context.StockMovements
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(m => m.Details).ThenInclude(d => d.Product)
+            .Where(m => m.Status == StockMovementStatus.Completed && m.CreatedAt >= from && m.CreatedAt < toExclusive);
+
+        if (warehouseId.HasValue)
+            query = query.Where(m => m.WarehouseId == warehouseId.Value);
+
+        if (categoryId.HasValue)
+            query = query.Where(m => m.Details.Any(d => d.Product!.CategoryId == categoryId.Value));
+
+        return await query
+            .OrderBy(m => m.CreatedAt)
+            .ToListAsync(ct);
+    }
+
     public void Add(StockMovement entity) => context.StockMovements.Add(entity);
     public void Update(StockMovement entity) => context.StockMovements.Update(entity);
     public void Remove(StockMovement entity) => context.StockMovements.Remove(entity);

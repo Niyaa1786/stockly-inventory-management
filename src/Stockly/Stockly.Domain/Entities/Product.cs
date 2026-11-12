@@ -39,6 +39,8 @@ public class Product
     public bool CanBeDeactivated => IsActive;
     public bool CanBeRestored => !IsActive;
     public bool CanBeUsedInStockMovement => IsActive;
+    public bool IsLowStock(decimal quantity) => quantity <= MinStockLevel;
+    public decimal GetShortage(decimal quantity) => IsLowStock(quantity) ? MinStockLevel - quantity : 0;
 
     // Behaviour
     public void UpdateInfo(string sku, string name, string? description, string unit, int minStockLevel)
