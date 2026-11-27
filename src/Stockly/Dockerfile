@@ -8,7 +8,7 @@ COPY Stockly.Domain/Stockly.Domain.csproj Stockly.Domain/
 RUN dotnet restore "Stockly.Api/Stockly.Api.csproj"
 
 COPY . .
-RUN dotnet publish "Stockly.Api/Stockly.Api.csproj" --norestore -o /app/publish
+RUN dotnet publish "Stockly.Api/Stockly.Api.csproj" --no-restore -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
